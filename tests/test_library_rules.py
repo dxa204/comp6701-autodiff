@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-LIBRARY = Path(__file__).resolve().parent.parent / "minigrad"
+LIBRARY = Path(__file__).resolve().parent.parent / "diffautodiff"
 JAX_IMPORT = re.compile(r"^\s*(import|from)\s+jax\b", re.MULTILINE)
 
 
