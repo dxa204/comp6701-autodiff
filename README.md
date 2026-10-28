@@ -1,30 +1,35 @@
 # COMP 6701: Automatic differentiation from scratch
 
-A NumPy-backed reverse-mode automatic-differentiation library (`minigrad`),
+A NumPy-backed reverse-mode automatic-differentiation library (`diffautodiff`),
 checked against finite differences and JAX, and used to train a two-layer MLP
 on MNIST.
 
-## Setup
+## Quick start
 
-Python 3.11 or newer.
+Needs Python 3.11 or newer. Run everything from the repo root.
 
 ```bash
+# 1. Create and activate a virtual environment (once)
 python3 -m venv .venv
 source .venv/bin/activate
+
+# 2. Install dependencies (once)
 pip install -r requirements.txt
-```
 
-## Running the tests
-
-```bash
+# 3. Run the tests
 pytest
+
+# 4. Run the toy experiment (saves experiments/toy_regression/results.png)
+python -m experiments.toy_regression.train
 ```
+
+In a new terminal, only `source .venv/bin/activate` is needed before steps 3 and 4.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `minigrad/` | The library. NumPy only, no JAX. |
+| `diffautodiff/` | The library. NumPy only, no JAX. |
 | `tests/` | Unit tests and gradient checks. JAX is allowed here as a reference. |
 | `experiments/` | MNIST training scripts and comparison experiments. |
 | `report/` | LaTeX report (waiting on the course template). |
