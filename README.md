@@ -15,7 +15,6 @@ source .venv/bin/activate
 
 # 2. Install dependencies (once)
 pip install -r requirements.txt
-pip install torch   # only for the toy regression experiment
 
 # 3. Run the tests
 pytest

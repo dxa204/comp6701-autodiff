@@ -1,8 +1,8 @@
 """Fit y = w*x + b to noisy points from y = 3x + 2 with plain gradient descent.
 
-The same model is trained four times, with gradients from diffautodiff, JAX,
-PyTorch, and a hand-derived formula. If diffautodiff is right, all four runs
-take identical steps.
+The same model is trained three times, with gradients from diffautodiff, JAX,
+and a hand-derived formula. If diffautodiff is right, all three runs take
+identical steps.
 
 Run from the repo root:
     python -m experiments.toy_regression.train
@@ -14,7 +14,6 @@ import jax
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
-import torch
 
 from diffautodiff import Tensor
 
@@ -50,21 +49,13 @@ def jax_grads(w, b, x, y):
     return float(loss), float(dw), float(db)
 
 
-def torch_grads(w, b, x, y):
-    w = torch.tensor(w, dtype=torch.float64, requires_grad=True)
-    b = torch.tensor(b, dtype=torch.float64, requires_grad=True)
-    loss = torch.mean((w * torch.from_numpy(x) + b - torch.from_numpy(y)) ** 2)
-    loss.backward()
-    return loss.item(), w.grad.item(), b.grad.item()
-
-
 def hand_grads(w, b, x, y):
     residual = w * x + b - y
     # d/dw mean(r^2) = mean(2 r x),  d/db mean(r^2) = mean(2 r)
     return np.mean(residual**2), np.mean(2 * residual * x), np.mean(2 * residual)
 
 
-METHODS = {"diffautodiff": diffautodiff_grads, "JAX": jax_grads, "PyTorch": torch_grads, "by hand": hand_grads}
+METHODS = {"diffautodiff": diffautodiff_grads, "JAX": jax_grads, "by hand": hand_grads}
 
 
 def train(grad_fn, x, y):
@@ -81,7 +72,7 @@ def train(grad_fn, x, y):
 
 def plot(x, y, runs):
     fig, axes = plt.subplots(2, 2, figsize=(11, 8))
-    styles = {"diffautodiff": "-", "JAX": "--", "PyTorch": ":", "by hand": "-."}
+    styles = {"diffautodiff": "-", "JAX": "--", "by hand": ":"}
     steps = np.arange(STEPS)
 
     ax = axes[0, 0]
@@ -111,7 +102,7 @@ def plot(x, y, runs):
     ax = axes[1, 1]
     ref = runs["by hand"]
     floor = 1e-18  # exact agreement (error 0) is drawn at this floor on the log scale
-    for name in ("diffautodiff", "JAX", "PyTorch"):
+    for name in ("diffautodiff", "JAX"):
         error = np.abs(runs[name]["dw"] - ref["dw"]) + np.abs(runs[name]["db"] - ref["db"])
         ax.plot(steps, np.maximum(error, floor), styles[name], lw=2, label=name)
     ax.axhline(np.finfo(np.float64).eps, color="black", lw=0.8, label="float64 epsilon")
