@@ -70,7 +70,7 @@ def train(grad_fn, x, y):
     return {key: np.array(values) for key, values in history.items()} | {"final": (w, b)}
 
 
-def plot(x, y, runs):
+def plot(x, y, runs, out):
     fig, axes = plt.subplots(2, 2, figsize=(11, 8))
     styles = {"diffautodiff": "-", "JAX": "--", "by hand": ":"}
     steps = np.arange(STEPS)
@@ -111,10 +111,11 @@ def plot(x, y, runs):
     ax.legend(fontsize=8)
 
     fig.tight_layout()
-    fig.savefig(OUT, dpi=120)
+    fig.savefig(out, dpi=120)
+    plt.close(fig)
 
 
-def main():
+def main(out=OUT):
     x, y = make_data()
     runs = {name: train(fn, x, y) for name, fn in METHODS.items()}
 
@@ -125,8 +126,9 @@ def main():
                     np.abs(run["db"] - runs["by hand"]["db"]).max())
         print(f"{name:<12} {w:8.4f} {b:8.4f} {run['loss'][-1]:12.6f} {error:15.2e}")
 
-    plot(x, y, runs)
-    print(f"\nSaved plot to {OUT}")
+    plot(x, y, runs, out)
+    print(f"\nSaved plot to {out}")
+    return runs
 
 
 if __name__ == "__main__":

@@ -16,14 +16,24 @@ source .venv/bin/activate
 # 2. Install dependencies (once)
 pip install -r requirements.txt
 
-# 3. Run the tests
+# 3. Run the tests (this also runs every experiment once, end to end)
 pytest
 
-# 4. Run the toy experiment (saves experiments/toy_regression/results.png)
+# 4. Run an experiment (see the list below)
 python -m experiments.toy_regression.train
 ```
 
 In a new terminal, only `source .venv/bin/activate` is needed before steps 3 and 4.
+
+## Experiments
+
+Each one trains a model with diffautodiff and with JAX, compares them against
+hand-derived gradients, and saves `results.png` next to its script.
+
+| Experiment | What it shows | Run |
+|---|---|---|
+| [Toy regression](experiments/toy_regression/) | Fitting `y = 3x + 2`: elementwise ops and broadcasting | `python -m experiments.toy_regression.train` |
+| [Softmax classification](experiments/softmax_classification/) | 3-class cross-entropy: matmul, `max`, `sum`, `mean`, `exp`, `log` | `python -m experiments.softmax_classification.train` |
 
 ## Layout
 
