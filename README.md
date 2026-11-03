@@ -38,7 +38,7 @@ hand-derived gradients, and saves `results.png` next to its script.
 ## Checking gradients
 
 `tests/gradcheck.py` compares diffautodiff's gradients with finite differences
-and with JAX. Use it in a test for every new op:
+and with JAX. Every new op gets cases in `tests/test_ops.py`:
 
 ```python
 from tests.gradcheck import gradcheck, jax_check
