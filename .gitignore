@@ -6,6 +6,7 @@ __pycache__/
 
 # Data (downloaded by the MNIST loader, never committed)
 data/
+experiments/mnist/dataset/
 
 # LaTeX build output
 *.aux
