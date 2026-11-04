@@ -35,6 +35,21 @@ hand-derived gradients, and saves `results.png` next to its script.
 | [Toy regression](experiments/toy_regression/) | Fitting `y = 3x + 2`: elementwise ops and broadcasting | `python -m experiments.toy_regression.train` |
 | [Softmax classification](experiments/softmax_classification/) | 3-class cross-entropy: matmul, `max`, `sum`, `mean`, `exp`, `log` | `python -m experiments.softmax_classification.train` |
 
+## Checking gradients
+
+`tests/gradcheck.py` compares diffautodiff's gradients with finite differences
+and with JAX. Every new op gets cases in `tests/test_ops.py`:
+
+```python
+from tests.gradcheck import gradcheck, jax_check
+
+gradcheck(lambda x, b: x * b, [x, b])                      # finite differences
+jax_check(lambda x: x.exp(), lambda x: jnp.exp(x), [x])    # JAX
+```
+
+Bugs that are known but not fixed yet live in `tests/test_known_bugs.py` as
+expected failures. Fixing one makes its test fail until the marker is removed.
+
 ## Layout
 
 | Path | Contents |
