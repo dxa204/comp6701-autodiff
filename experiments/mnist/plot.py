@@ -1,4 +1,5 @@
-"""Plot MNIST training and validation results."""
+
+"""Compare MNIST training results for custom autodiff and JAX."""
 
 from pathlib import Path
 
@@ -9,37 +10,49 @@ OUT_DIR = Path(__file__).resolve().parent
 
 
 def plot_history():
-    """Plot loss and validation accuracy across epochs."""
-    history = np.load(OUT_DIR / "history.npz")
+    """Plot training loss, validation loss, and accuracy."""
+    custom = np.load(OUT_DIR / "history.npz")
+    jax = np.load(OUT_DIR / "history_jax.npz")
 
-    epochs = np.arange(1, len(history["train_loss"]) + 1)
+    epochs = np.arange(1, len(custom["train_loss"]) + 1)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
 
-    # Compare training and validation loss.
-    axes[0].plot(epochs, history["train_loss"], label="Training")
-    axes[0].plot(epochs, history["val_loss"], label="Validation")
-    axes[0].set(
-        title="MNIST Loss",
-        xlabel="Epoch",
-        ylabel="Cross-entropy",
-    )
-    axes[0].legend()
+    metrics = [
+        ("train_loss", "Training Loss", "Cross-entropy"),
+        ("val_loss", "Validation Loss", "Cross-entropy"),
+        ("val_accuracy", "Validation Accuracy", "Accuracy (%)"),
+    ]
 
-    # Show validation accuracy over time.
-    axes[1].plot(epochs, history["val_accuracy"] * 100)
-    axes[1].set(
-        title="MNIST Validation Accuracy",
-        xlabel="Epoch",
-        ylabel="Accuracy (%)",
-    )
+    for ax, (key, title, ylabel) in zip(axes, metrics):
+        scale = 100 if key == "val_accuracy" else 1
+
+        ax.plot(
+            epochs,
+            custom[key] * scale,
+            label="Custom autodiff",
+        )
+        ax.plot(
+            epochs,
+            jax[key] * scale,
+            "--",
+            label="JAX",
+        )
+
+        ax.set(
+            title=title,
+            xlabel="Epoch",
+            ylabel=ylabel,
+        )
+        ax.legend()
 
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "training_curves.png", dpi=150)
+
+    output = OUT_DIR / "comparison.png"
+    fig.savefig(output, dpi=150)
     plt.close(fig)
 
-    print(f"Saved plot to {OUT_DIR / 'training_curves.png'}")
-    print(f"Saved history to {OUT_DIR / 'history.npz'}")
+    print(f"Saved comparison plot to {output}")
 
 
 if __name__ == "__main__":
