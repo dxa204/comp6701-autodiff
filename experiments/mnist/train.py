@@ -16,6 +16,7 @@ jax.config.update("jax_enable_x64", True)
 OUT_DIR = Path(__file__).resolve().parent
 SEED = 42
 VAL_SIZE = 5000
+EPOCHS, BATCH_SIZE, LEARNING_RATE = 9, 32, 0.05
 
 
 def prepare_data(seed=SEED):
@@ -94,7 +95,7 @@ def evaluate_loss_jax(params, images, labels, batch_size=256):
     return total_loss / len(labels)
 
 
-def train_custom(data, initial_params, batch_orders, batch_size=32, learning_rate=0.01):
+def train_custom(data, initial_params, batch_orders, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE):
     """Train the MLP using the custom autodiff engine."""
     X_train, y_train, X_val, y_val = data
 
@@ -150,7 +151,7 @@ def train_custom(data, initial_params, batch_orders, batch_size=32, learning_rat
     return model, history
 
 
-def train_jax(data, initial_params, batch_orders, batch_size=32, learning_rate=0.01):
+def train_jax(data, initial_params, batch_orders, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE):
     """Train the same MLP using JAX gradients."""
     X_train, y_train, X_val, y_val = data
 
@@ -202,7 +203,7 @@ def train_jax(data, initial_params, batch_orders, batch_size=32, learning_rate=0
     return params, history
 
 
-def main(epochs=16, batch_size=32, learning_rate=0.05):
+def main(epochs=EPOCHS, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE):
     """Compare both implementations with matching experiment settings."""
     data = prepare_data()
     X_train = data[0]
@@ -247,4 +248,4 @@ def main(epochs=16, batch_size=32, learning_rate=0.05):
 
 
 if __name__ == "__main__":
-    main(epochs=9, batch_size=32, learning_rate=0.05)
+    main(epochs=EPOCHS, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE)

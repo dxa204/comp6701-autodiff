@@ -1,8 +1,8 @@
 # MNIST classification: diffautodiff vs JAX
 
-Classifies handwritten digits from MNIST using a two layer MLP with 784 (26x26) input features, 64 hidden neurons with ReLU activation, and 10 output classes.
+Classifies handwritten digits from MNIST using a two layer MLP with 784 (28x28) input features, 64 hidden neurons with ReLU activation, and 10 output classes.
 
-The model is trained with cross entropy and batch SGD (10 epochs, batch size 32, learning rate 0.05). The 60,000 training images are split into 55,000 training and 5,000 validation images using a random seed 42.
+The model is trained with cross entropy and batch SGD (9 epochs, batch size 32, learning rate 0.05). The 60,000 training images are split into 55,000 training and 5,000 validation images using a random seed 42.
 
 The forward pass uses diffautodiff operations only:
 
@@ -40,7 +40,7 @@ The MNIST dataset is downloaded automatically on the first run.
 
 ## Result
 
-![Custom autodiff vs JAX](comparison.png)
+![Custom autodiff vs JAX](results.png)
 
 | Method | Final train loss | Validation loss | Validation accuracy |
 |---|---:|---:|---:|

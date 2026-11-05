@@ -35,6 +35,7 @@ hand-derived gradients, and saves `results.png` next to its script.
 | [Toy regression](experiments/toy_regression/) | Fitting `y = 3x + 2`: elementwise ops and broadcasting | `python -m experiments.toy_regression.train` |
 | [Softmax classification](experiments/softmax_classification/) | 3-class cross-entropy: matmul, `max`, `sum`, `mean`, `exp`, `log` | `python -m experiments.softmax_classification.train` |
 | [Gradient accuracy](experiments/gradient_accuracy/) | Every test case vs JAX and finite differences, and how to pick the finite-difference step | `python -m experiments.gradient_accuracy.run` |
+| [MNIST classification](experiments/mnist/) | Two-layer MLP trained with diffautodiff and JAX from identical weights and batches | `python -m experiments.mnist.train`, then `python -m experiments.mnist.plot` |
 
 ## Checking gradients
 

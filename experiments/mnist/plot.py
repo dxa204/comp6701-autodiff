@@ -48,11 +48,11 @@ def plot_history():
 
     fig.tight_layout()
 
-    output = OUT_DIR / "comparison.png"
+    output = OUT_DIR / "results.png"
     fig.savefig(output, dpi=150)
     plt.close(fig)
 
-    print(f"Saved comparison plot to {output}")
+    print(f"Saved results plot to {output}")
 
 
 if __name__ == "__main__":
