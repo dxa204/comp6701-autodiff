@@ -1,4 +1,4 @@
-
+"""Data loading utils for the MNIST dataset. """
 import gzip
 import urllib.request
 from pathlib import Path
@@ -7,6 +7,7 @@ import numpy as np
 
 BASE_URL = "https://storage.googleapis.com/cvdf-datasets/mnist/"
 DATA_DIR = Path(__file__).resolve().parent / "dataset"
+
 
 def _download(filename):
     """
@@ -33,7 +34,7 @@ def _load_images(filename):
     Load and preprocess MNIST images from a gzip file.
 
     Each image is flattened into a vector of 784
-    pixel values. 
+    pixel values.
 
     Args:
         filename (str): Name of the compressed MNIST image file.
@@ -48,7 +49,6 @@ def _load_images(filename):
         data = np.frombuffer(f.read(), dtype=np.uint8, offset=16)
     # Keep one flattened image per row and normalize
     return data.reshape(-1, 784).astype(np.float32) / 255.0
-
 
 
 def _load_labels(filename):

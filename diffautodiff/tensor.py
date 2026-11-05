@@ -117,19 +117,35 @@ class Tensor:
         out._backward = _backward
         return out
 
+    def relu(self):
+        out = Tensor(np.maximum(0, self.data), (self,))
+
+        def _backward():
+            # Only positive inputs pass gradients backward.
+            self.grad += out.grad * (self.data > 0)
+
+        out._backward = _backward
+        return out
+
     # ---- matrix multiplication ----
 
     def __matmul__(self, other):
         other = other if isinstance(other, Tensor) else Tensor(other)
         if self.ndim < 2 or other.ndim < 2:
-            raise ValueError("@ needs inputs with at least 2 dims; reshape vectors to (1, n) or (n, 1)")
+            raise ValueError(
+                "@ needs inputs with at least 2 dims; reshape vectors to (1, n) or (n, 1)"
+            )
         out = Tensor(self.data @ other.data, (self, other))
 
         def _backward():
             # For C = A @ B: dA = G @ B^T, dB = A^T @ G (transposing the last two axes).
             # unbroadcast handles batched inputs, e.g. (batch, n, k) @ (k, m).
-            self.grad += unbroadcast(out.grad @ np.swapaxes(other.data, -1, -2), self.shape)
-            other.grad += unbroadcast(np.swapaxes(self.data, -1, -2) @ out.grad, other.shape)
+            self.grad += unbroadcast(
+                out.grad @ np.swapaxes(other.data, -1, -2), self.shape
+            )
+            other.grad += unbroadcast(
+                np.swapaxes(self.data, -1, -2) @ out.grad, other.shape
+            )
 
         out._backward = _backward
         return out
@@ -141,7 +157,11 @@ class Tensor:
 
         def _backward():
             # Every element was added in once, so each gets the full upstream gradient.
-            grad = out.grad if keepdims else restore_reduced_axes(out.grad, axis, self.ndim)
+            grad = (
+                out.grad
+                if keepdims
+                else restore_reduced_axes(out.grad, axis, self.ndim)
+            )
             self.grad += np.broadcast_to(grad, self.shape)
 
         out._backward = _backward
@@ -180,7 +200,9 @@ class Tensor:
         # permutes them like NumPy.
         if len(axes) == 1 and isinstance(axes[0], (tuple, list)):
             axes = axes[0]
-        axes = tuple(axis % self.ndim for axis in axes) or tuple(reversed(range(self.ndim)))
+        axes = tuple(axis % self.ndim for axis in axes) or tuple(
+            reversed(range(self.ndim))
+        )
         out = Tensor(self.data.transpose(axes), (self,))
 
         def _backward():
