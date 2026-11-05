@@ -1,3 +1,6 @@
+"""Define the MNIST MLP for custom autodiff and JAX."""
+
+import jax
 import numpy as np
 
 from diffautodiff import Tensor
@@ -32,3 +35,11 @@ class MLP:
     def parameters(self):
         """Return the weights and biases."""
         return (self.W1, self.b1, self.W2, self.b2)
+
+
+def jax_forward(params, x):
+    """Return logits using the same architecture with JAX."""
+    W1, b1, W2, b2 = params
+
+    hidden = jax.nn.relu(x @ W1 + b1)
+    return hidden @ W2 + b2

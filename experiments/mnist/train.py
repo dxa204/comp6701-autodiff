@@ -1,73 +1,250 @@
-"""Train an MNIST classifier using the custom autodiff engine."""
+"""Compare MNIST training using custom autodiff and JAX."""
 
+from pathlib import Path
+
+import jax
+import jax.numpy as jnp
 import numpy as np
 
 from diffautodiff import Tensor
 from experiments.mnist.data import load_mnist
-from experiments.mnist.loss import cross_entropy
-from experiments.mnist.model import MLP
+from experiments.mnist.loss import cross_entropy, jax_loss
+from experiments.mnist.model import MLP, jax_forward
+
+jax.config.update("jax_enable_x64", True)
+
+OUT_DIR = Path(__file__).resolve().parent
+SEED = 42
+VAL_SIZE = 5000
 
 
-def evaluate(model, X_test, y_test, batch_size=256):
-    """Calculate classification accuracy on the test set."""
+def prepare_data(seed=SEED):
+    """Load MNIST and create a training/validation split."""
+    X_train, y_train, _, _ = load_mnist()
+
+    rng = np.random.default_rng(seed)
+    indices = rng.permutation(len(X_train))
+
+    val_indices = indices[:VAL_SIZE]
+    train_indices = indices[VAL_SIZE:]
+
+    return (
+        X_train[train_indices],
+        y_train[train_indices],
+        X_train[val_indices],
+        y_train[val_indices],
+    )
+
+
+def evaluate(model, images, labels, batch_size=256):
+    """Calculate classification accuracy using custom autodiff."""
     correct = 0
 
-    for start in range(0, len(X_test), batch_size):
-        X = Tensor(X_test[start : start + batch_size])
+    for start in range(0, len(images), batch_size):
+        x = Tensor(images[start : start + batch_size])
 
-        # The predicted digit is the class with the highest logit.
-        logits = model.forward(X)
+        logits = model.forward(x)
         predictions = np.argmax(logits.data, axis=1)
 
-        correct += np.sum(predictions == y_test[start : start + batch_size])
+        correct += np.sum(predictions == labels[start : start + batch_size])
 
-    return correct / len(y_test)
+    return correct / len(labels)
 
 
-def train(batch_size=32, epochs=10, learning_rate=0.01):
-    """Train the MLP using mini-batch gradient descent."""
-    X_train, y_train, X_test, y_test = load_mnist()
+def evaluate_loss(model, images, labels, batch_size=256):
+    """Calculate average cross-entropy loss using custom autodiff."""
+    total_loss = 0.0
 
-    model = MLP()
+    for start in range(0, len(images), batch_size):
+        x = Tensor(images[start : start + batch_size])
+        y = labels[start : start + batch_size]
 
-    rng = np.random.default_rng(42)
+        loss = cross_entropy(model.forward(x), y)
+        total_loss += float(loss.data) * len(y)
 
-    for epoch in range(epochs):
-        # Shuffle the training examples at the start of each epoch.
-        indices = rng.permutation(len(X_train))
+    return total_loss / len(labels)
 
-        total_loss = 0.0
 
+def evaluate_jax(params, images, labels, batch_size=256):
+    """Calculate classification accuracy using JAX."""
+    correct = 0
+
+    for start in range(0, len(images), batch_size):
+        x = jnp.asarray(images[start : start + batch_size])
+
+        logits = jax_forward(params, x)
+        predictions = np.asarray(jnp.argmax(logits, axis=1))
+
+        correct += np.sum(predictions == labels[start : start + batch_size])
+
+    return correct / len(labels)
+
+
+def evaluate_loss_jax(params, images, labels, batch_size=256):
+    """Calculate average cross-entropy loss using JAX."""
+    total_loss = 0.0
+
+    for start in range(0, len(images), batch_size):
+        x = jnp.asarray(images[start : start + batch_size])
+        y = jnp.asarray(labels[start : start + batch_size])
+
+        loss = jax_loss(params, x, y)
+        total_loss += float(loss) * len(y)
+
+    return total_loss / len(labels)
+
+
+def train_custom(data, initial_params, batch_orders, batch_size=32, learning_rate=0.01):
+    """Train the MLP using the custom autodiff engine."""
+    X_train, y_train, X_val, y_val = data
+
+    model = MLP(seed=SEED)
+
+    # Copy the shared initial weights into the custom model.
+    for param, initial in zip(model.parameters(), initial_params):
+        param.data[...] = initial
+
+    history = {
+        "train_loss": [],
+        "val_loss": [],
+        "val_accuracy": [],
+    }
+
+    for epoch, indices in enumerate(batch_orders):
         for start in range(0, len(X_train), batch_size):
             batch_indices = indices[start : start + batch_size]
-            X = Tensor(X_train[batch_indices])
+
+            x = Tensor(X_train[batch_indices])
             y = y_train[batch_indices]
 
             # Clear gradients from the previous batch.
             for param in model.parameters():
                 param.zero_grad()
 
-            # Forward pass and loss.
-            logits = model.forward(X)
+            logits = model.forward(x)
             loss = cross_entropy(logits, y)
 
-            # Compute gradients.
             loss.backward()
 
-            # Update the model parameters.
+            # Update the weights without tracking the update.
             for param in model.parameters():
                 param.data -= learning_rate * param.grad
 
-            total_loss += float(loss.data) * len(batch_indices)
+        train_loss = evaluate_loss(model, X_train, y_train)
+        val_loss = evaluate_loss(model, X_val, y_val)
+        val_accuracy = evaluate(model, X_val, y_val)
 
-        avg_loss = total_loss / len(X_train)
-        print(f"Epoch {epoch + 1}/{epochs} - Loss: {avg_loss:.4f}")
+        print(
+            f"Custom Epoch {epoch + 1}/{len(batch_orders)} - "
+            f"Train loss: {train_loss:.4f} - "
+            f"Val loss: {val_loss:.4f} - "
+            f"Val accuracy: {val_accuracy:.2%}"
+        )
 
-    test_accuracy = evaluate(model, X_test, y_test)
-    print(f"Test accuracy: {test_accuracy:.2%}")
+        history["train_loss"].append(train_loss)
+        history["val_loss"].append(val_loss)
+        history["val_accuracy"].append(val_accuracy)
 
-    return model
+    np.savez(OUT_DIR / "history.npz", **history)
+
+    return model, history
+
+
+def train_jax(data, initial_params, batch_orders, batch_size=32, learning_rate=0.01):
+    """Train the same MLP using JAX gradients."""
+    X_train, y_train, X_val, y_val = data
+
+    params = tuple(jnp.asarray(p) for p in initial_params)
+
+    @jax.jit
+    def update(params, x, y):
+        """Compute gradients and apply one SGD update."""
+        grads = jax.grad(jax_loss)(params, x, y)
+
+        return jax.tree.map(
+            lambda p, g: p - learning_rate * g,
+            params,
+            grads,
+        )
+
+    history = {
+        "train_loss": [],
+        "val_loss": [],
+        "val_accuracy": [],
+    }
+
+    for epoch, indices in enumerate(batch_orders):
+        for start in range(0, len(X_train), batch_size):
+            batch_indices = indices[start : start + batch_size]
+
+            x = jnp.asarray(X_train[batch_indices])
+            y = jnp.asarray(y_train[batch_indices])
+
+            params = update(params, x, y)
+
+        train_loss = evaluate_loss_jax(params, X_train, y_train)
+        val_loss = evaluate_loss_jax(params, X_val, y_val)
+        val_accuracy = evaluate_jax(params, X_val, y_val)
+
+        print(
+            f"JAX Epoch {epoch + 1}/{len(batch_orders)} - "
+            f"Train loss: {train_loss:.4f} - "
+            f"Val loss: {val_loss:.4f} - "
+            f"Val accuracy: {val_accuracy:.2%}"
+        )
+
+        history["train_loss"].append(train_loss)
+        history["val_loss"].append(val_loss)
+        history["val_accuracy"].append(val_accuracy)
+
+    np.savez(OUT_DIR / "history_jax.npz", **history)
+
+    return params, history
+
+
+def main(epochs=16, batch_size=32, learning_rate=0.05):
+    """Compare both implementations with matching experiment settings."""
+    data = prepare_data()
+    X_train = data[0]
+
+    # Use the same initial weights for both implementations.
+    model = MLP(seed=SEED)
+    initial_params = tuple(param.data.copy() for param in model.parameters())
+
+    # Generate the batch ordering once and reuse it.
+    rng = np.random.default_rng(SEED)
+    batch_orders = [rng.permutation(len(X_train)) for _ in range(epochs)]
+
+    print("Training custom autodiff model...")
+    custom_model, custom_history = train_custom(
+        data,
+        initial_params,
+        batch_orders,
+        batch_size=batch_size,
+        learning_rate=learning_rate,
+    )
+
+    print("\nTraining JAX model...")
+    jax_params, jax_history = train_jax(
+        data,
+        initial_params,
+        batch_orders,
+        batch_size=batch_size,
+        learning_rate=learning_rate,
+    )
+
+    print("\nFinal validation results:")
+    print(
+        f"Custom: {custom_history['val_accuracy'][-1]:.2%} accuracy, "
+        f"{custom_history['val_loss'][-1]:.4f} loss"
+    )
+    print(
+        f"JAX:    {jax_history['val_accuracy'][-1]:.2%} accuracy, "
+        f"{jax_history['val_loss'][-1]:.4f} loss"
+    )
+
+    return custom_model, jax_params
 
 
 if __name__ == "__main__":
-    train(learning_rate=0.05, epochs=25)
+    main(epochs=9, batch_size=32, learning_rate=0.05)
