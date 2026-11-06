@@ -1,4 +1,4 @@
-"""Compare MNIST training using custom autodiff and JAX."""
+"""Compare MNIST training using diffautodiff and JAX."""
 
 from pathlib import Path
 
@@ -38,7 +38,7 @@ def prepare_data(seed=SEED):
 
 
 def evaluate(model, images, labels, batch_size=256):
-    """Calculate classification accuracy using custom autodiff."""
+    """Calculate classification accuracy using diffautodiff."""
     correct = 0
 
     for start in range(0, len(images), batch_size):
@@ -53,7 +53,7 @@ def evaluate(model, images, labels, batch_size=256):
 
 
 def evaluate_loss(model, images, labels, batch_size=256):
-    """Calculate average cross-entropy loss using custom autodiff."""
+    """Calculate average cross-entropy loss using diffautodiff."""
     total_loss = 0.0
 
     for start in range(0, len(images), batch_size):
@@ -96,7 +96,7 @@ def evaluate_loss_jax(params, images, labels, batch_size=256):
 
 
 def train_custom(data, initial_params, batch_orders, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE):
-    """Train the MLP using the custom autodiff engine."""
+    """Train the MLP using the diffautodiff engine."""
     X_train, y_train, X_val, y_val = data
 
     model = MLP(seed=SEED)
@@ -136,7 +136,7 @@ def train_custom(data, initial_params, batch_orders, batch_size=BATCH_SIZE, lear
         val_accuracy = evaluate(model, X_val, y_val)
 
         print(
-            f"Custom Epoch {epoch + 1}/{len(batch_orders)} - "
+            f"diffautodiff Epoch {epoch + 1}/{len(batch_orders)} - "
             f"Train loss: {train_loss:.4f} - "
             f"Val loss: {val_loss:.4f} - "
             f"Val accuracy: {val_accuracy:.2%}"
@@ -216,7 +216,7 @@ def main(epochs=EPOCHS, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE):
     rng = np.random.default_rng(SEED)
     batch_orders = [rng.permutation(len(X_train)) for _ in range(epochs)]
 
-    print("Training custom autodiff model...")
+    print("Training diffautodiff model...")
     custom_model, custom_history = train_custom(
         data,
         initial_params,
@@ -236,13 +236,26 @@ def main(epochs=EPOCHS, batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE):
 
     print("\nFinal validation results:")
     print(
-        f"Custom: {custom_history['val_accuracy'][-1]:.2%} accuracy, "
+        f"diffautodiff: {custom_history['val_accuracy'][-1]:.2%} accuracy, "
         f"{custom_history['val_loss'][-1]:.4f} loss"
     )
     print(
-        f"JAX:    {jax_history['val_accuracy'][-1]:.2%} accuracy, "
+        f"JAX:          {jax_history['val_accuracy'][-1]:.2%} accuracy, "
         f"{jax_history['val_loss'][-1]:.4f} loss"
     )
+
+    # The test set is used once, after training, for the final number.
+    _, _, X_test, y_test = load_mnist()
+    print("\nTest results (evaluated once, after training):")
+    print(f"diffautodiff: {evaluate(custom_model, X_test, y_test):.2%} accuracy")
+    print(f"JAX:          {evaluate_jax(jax_params, X_test, y_test):.2%} accuracy")
+
+    # How far apart the two models' weights ended up.
+    weight_gap = max(
+        np.abs(ours.data - np.asarray(theirs)).max()
+        for ours, theirs in zip(custom_model.parameters(), jax_params)
+    )
+    print(f"\nMax |W_diffautodiff - W_JAX| after training: {weight_gap:.2e}")
 
     return custom_model, jax_params
 

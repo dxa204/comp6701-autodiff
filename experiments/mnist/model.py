@@ -1,4 +1,4 @@
-"""Define the MNIST MLP for custom autodiff and JAX."""
+"""Define the MNIST MLP for diffautodiff and JAX."""
 
 import jax
 import numpy as np

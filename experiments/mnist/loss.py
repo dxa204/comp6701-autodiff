@@ -1,4 +1,4 @@
-"""Cross-entropy loss for custom autodiff and JAX."""
+"""Cross-entropy loss for diffautodiff and JAX."""
 
 import jax
 import jax.numpy as jnp
@@ -10,7 +10,7 @@ from experiments.utils import one_hot
 
 
 def cross_entropy(logits: Tensor, labels: np.ndarray) -> Tensor:
-    """Compute average cross entropy loss using custom autodiff."""
+    """Compute average cross entropy loss using diffautodiff."""
     targets = Tensor(one_hot(labels, logits.shape[1]))
 
     # Shift logits to avoid numerical overflow.

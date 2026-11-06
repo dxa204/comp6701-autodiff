@@ -40,17 +40,22 @@ The MNIST dataset is downloaded automatically on the first run.
 
 ## Result
 
-![Custom autodiff vs JAX](results.png)
+![diffautodiff vs JAX](results.png)
 
-| Method | Final train loss | Validation loss | Validation accuracy |
-|---|---:|---:|---:|
-| diffautodiff | 0.0729 | 0.1115 | 97.06% |
-| JAX | 0.0729 | 0.1115 | 97.06% |
+| Method | Final train loss | Validation loss | Validation accuracy | Test accuracy |
+|---|---:|---:|---:|---:|
+| diffautodiff | 0.0729 | 0.1115 | 97.06% | 97.10% |
+| JAX | 0.0729 | 0.1115 | 97.06% | 97.10% |
 
 - Both implementations reach the same training loss and validation accuracy. 
 - The training and validation curves overlap across all nine epochs.
 - Validation accuracy increases from 91.98% to 97.06%.
+- After training, the largest difference between any weight of the two models is 3.2e-15, about float64 rounding.
 - The matching learning curves provide proof of consistent SGD training. 
 - JAX uses JIT compilation for training updates. 
 
-The 10,000 images MNIST test dataset is kept separate and is not used for training or validation.
+Training and validation loss of diffautodiff on the same axes show the generalization gap (validation loss stays above training loss):
+
+![diffautodiff training curves](training_curves.png)
+
+The 10,000 image MNIST test set is not used for training or validation. `train.py` evaluates both models on it once, after training, and prints the test accuracy together with the largest absolute difference between the two models' final weights.

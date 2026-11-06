@@ -1,5 +1,5 @@
 
-"""Compare MNIST training results for custom autodiff and JAX."""
+"""Compare MNIST training results for diffautodiff and JAX."""
 
 from pathlib import Path
 
@@ -30,7 +30,7 @@ def plot_history():
         ax.plot(
             epochs,
             custom[key] * scale,
-            label="Custom autodiff",
+            label="diffautodiff",
         )
         ax.plot(
             epochs,
@@ -55,5 +55,34 @@ def plot_history():
     print(f"Saved results plot to {output}")
 
 
+def plot_training_curves():
+    """Plot diffautodiff's training and validation loss together, with accuracy."""
+    history = np.load(OUT_DIR / "history.npz")
+    epochs = np.arange(1, len(history["train_loss"]) + 1)
+
+    fig, (loss_ax, acc_ax) = plt.subplots(1, 2, figsize=(11, 4))
+
+    loss_ax.plot(epochs, history["train_loss"], label="Training")
+    loss_ax.plot(epochs, history["val_loss"], label="Validation")
+    loss_ax.set(title="MNIST Loss (diffautodiff)", xlabel="Epoch", ylabel="Cross-entropy")
+    loss_ax.legend()
+
+    acc_ax.plot(epochs, history["val_accuracy"] * 100)
+    acc_ax.set(
+        title="MNIST Validation Accuracy (diffautodiff)",
+        xlabel="Epoch",
+        ylabel="Accuracy (%)",
+    )
+
+    fig.tight_layout()
+
+    output = OUT_DIR / "training_curves.png"
+    fig.savefig(output, dpi=150)
+    plt.close(fig)
+
+    print(f"Saved training curves to {output}")
+
+
 if __name__ == "__main__":
     plot_history()
+    plot_training_curves()
