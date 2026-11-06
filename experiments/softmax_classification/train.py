@@ -87,9 +87,7 @@ def train(grad_fn, x, labels):
         for key, value in zip(history, (loss, accuracy(W, b, x, labels), dW, db)):
             history[key].append(value)
         W, b = W - LR * dW, b - LR * db
-    return {key: np.array(values) for key, values in history.items()} | {
-        "final": (W, b)
-    }
+    return {key: np.array(values) for key, values in history.items()} | {"final": (W, b)}
 
 
 def grad_error(run, ref):
@@ -108,25 +106,16 @@ def plot(x, labels, runs, out):
     ax = axes[0, 0]
     W, b = runs["diffautodiff"]["final"]
     (x1_min, x2_min), (x1_max, x2_max) = x.min(axis=0) - 1, x.max(axis=0) + 1
-    gx, gy = np.meshgrid(
-        np.linspace(x1_min, x1_max, 300), np.linspace(x2_min, x2_max, 300)
-    )
+    gx, gy = np.meshgrid(np.linspace(x1_min, x1_max, 300), np.linspace(x2_min, x2_max, 300))
     regions = np.argmax(np.c_[gx.ravel(), gy.ravel()] @ W + b, axis=1).reshape(gx.shape)
-    ax.contourf(
-        gx, gy, regions, levels=[-0.5, 0.5, 1.5, 2.5], colors=colors, alpha=0.15
-    )
+    ax.contourf(gx, gy, regions, levels=[-0.5, 0.5, 1.5, 2.5], colors=colors, alpha=0.15)
     ax.scatter(x[:, 0], x[:, 1], c=colors[labels], s=10)
     ax.set(title="Learned decision regions (diffautodiff)", xlabel="x1", ylabel="x2")
 
     ax = axes[0, 1]
     for name, run in runs.items():
         ax.plot(steps, run["loss"], styles[name], lw=2, label=name)
-    ax.set(
-        title="Training loss (curves overlap)",
-        xlabel="step",
-        ylabel="cross-entropy",
-        yscale="log",
-    )
+    ax.set(title="Training loss (curves overlap)", xlabel="step", ylabel="cross-entropy", yscale="log")
     ax.legend(fontsize=8)
 
     ax = axes[1, 0]
@@ -141,13 +130,8 @@ def plot(x, labels, runs, out):
         error = grad_error(runs[name], runs["by hand"])
         ax.plot(steps, np.maximum(error, floor), styles[name], lw=2, label=name)
     ax.axhline(np.finfo(np.float64).eps, color="black", lw=0.8, label="float64 epsilon")
-    ax.set(
-        title="Gradient error vs hand-derived",
-        xlabel="step",
-        ylabel="max |dW error|, |db error|",
-        yscale="log",
-        ylim=(floor / 10, 1e-6),
-    )
+    ax.set(title="Gradient error vs hand-derived", xlabel="step",
+           ylabel="max |dW error|, |db error|", yscale="log", ylim=(floor / 10, 1e-6))
     ax.legend(fontsize=8)
 
     fig.tight_layout()
@@ -162,9 +146,7 @@ def main(out=OUT):
     print(f"{'method':<12} {'final loss':>12} {'accuracy':>10} {'max grad error':>15}")
     for name, run in runs.items():
         error = grad_error(run, runs["by hand"]).max()
-        print(
-            f"{name:<12} {run['loss'][-1]:12.6f} {run['accuracy'][-1]:10.3f} {error:15.2e}"
-        )
+        print(f"{name:<12} {run['loss'][-1]:12.6f} {run['accuracy'][-1]:10.3f} {error:15.2e}")
 
     plot(x, labels, runs, out)
     print(f"\nSaved plot to {out}")
