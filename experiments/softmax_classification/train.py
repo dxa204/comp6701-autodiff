@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from diffautodiff import Tensor
+from experiments.utils import one_hot
 
 jax.config.update("jax_enable_x64", True)  # match diffautodiff's float64
 
@@ -34,10 +35,6 @@ def make_data(points_per_class=100, seed=0):
     x = np.concatenate([c + rng.normal(0, 1.0, (points_per_class, 2)) for c in CENTERS])
     labels = np.repeat(np.arange(NUM_CLASSES), points_per_class)
     return x, labels
-
-
-def one_hot(labels):
-    return np.eye(NUM_CLASSES)[labels]
 
 
 # Each gradient function takes (W, b, x, y) with y one-hot, and returns
@@ -82,7 +79,7 @@ def accuracy(W, b, x, labels):
 
 def train(grad_fn, x, labels):
     """Gradient descent from W = b = 0. Returns per-step loss, accuracy and grads."""
-    y = one_hot(labels)
+    y = one_hot(labels, NUM_CLASSES)
     W, b = np.zeros((2, NUM_CLASSES)), np.zeros(NUM_CLASSES)
     history = {"loss": [], "accuracy": [], "dW": [], "db": []}
     for _ in range(STEPS):

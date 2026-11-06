@@ -55,6 +55,11 @@ SHAPE_OPS = [
     ),
 ]
 
+NONLINEARITIES = [
+    case("relu", lambda x: x.relu(), [randn(3, 4)], lambda x: jax.nn.relu(x)),
+]
+
+
 COMBINED = [
     case(
         "log-softmax from max, exp, sum, log",
@@ -70,7 +75,7 @@ COMBINED = [
     ),
 ]
 
-ALL = MATMUL + REDUCTIONS + SHAPE_OPS + COMBINED
+ALL = NONLINEARITIES + MATMUL + REDUCTIONS + SHAPE_OPS + COMBINED
 
 
 @pytest.mark.parametrize("f, f_jax, inputs", ALL)

@@ -117,6 +117,16 @@ class Tensor:
         out._backward = _backward
         return out
 
+    def relu(self):
+        out = Tensor(np.maximum(0, self.data), (self,))
+
+        def _backward():
+            # Only positive inputs pass gradients backward.
+            self.grad += out.grad * (self.data > 0)
+
+        out._backward = _backward
+        return out
+
     # ---- matrix multiplication ----
 
     def __matmul__(self, other):
