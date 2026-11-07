@@ -28,18 +28,18 @@ python -m experiments.gradient_accuracy.run
 
 ```
 group              cases  max error vs JAX  max error vs FD
-repeated use           6          6.81e-16         5.72e-10
+repeated use           6          1.02e-15         5.72e-10
 shared parameters      4          2.89e-16         5.53e-10
 broadcasting           7          1.99e-16         4.67e-10
 matmul                 5          1.32e-16         3.69e-10
 reductions             9          0.00e+00         8.11e-11
 shape ops              5          0.00e+00         2.68e-10
-combined               2          2.22e-16         4.98e-10
-all                   38          6.81e-16         5.72e-10
+combined               2          2.22e-16         2.90e-10
+all                   38          1.02e-15         5.72e-10
 ```
 
 - **diffautodiff matches JAX to float64 rounding in all 38 cases.** The largest
-  error is 6.8e-16, about three times float64 epsilon. Reductions and shape ops
+  error is 1.0e-15, about five times float64 epsilon. Reductions and shape ops
   agree exactly, because their backward passes only copy, sum or move values.
 - **Finite differences agree to about 1e-10.** That gap comes from the finite
   differences, not from diffautodiff: the same finite differences are equally
@@ -47,6 +47,6 @@ all                   38          6.81e-16         5.72e-10
 - **The step size is a trade-off.** A large step makes the difference quotient
   a poor approximation (error grows like `eps²`); a small one divides rounding
   noise by `eps` (error grows like `1e-16 / eps`). The best step for these
-  cases is between `3e-6` and `3e-5`, with errors of `2e-11` to `1.4e-10`.
+  cases is between `3e-6` and `1e-5`, with errors of `2e-11` to `6e-11`.
   `1e-6` sits just left of the minimum, which is why the checkers use
   `rtol = 1e-5` for finite differences but `1e-9` for JAX.
