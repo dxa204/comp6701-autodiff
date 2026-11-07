@@ -49,8 +49,10 @@ gradcheck(lambda x, b: x * b, [x, b])                      # finite differences
 jax_check(lambda x: x.exp(), lambda x: jnp.exp(x), [x])    # JAX
 ```
 
-Bugs that are known but not fixed yet live in `tests/test_known_bugs.py` as
-expected failures. Fixing one makes its test fail until the marker is removed.
+Bugs found in the engine get a regression test in `tests/test_backward.py`. A
+bug that can't be fixed straight away is marked `pytest.mark.xfail(strict=True)`
+so the suite stays green; once it is fixed, the test passes, strict mode turns
+that into a failure, and the marker should be removed.
 
 ## Layout
 

@@ -46,16 +46,24 @@ class Tensor:
 
     def backward(self):
         # Order the graph so every tensor comes after the tensors it was built from.
+        # Uses an explicit stack rather than recursion, so deep graphs don't hit
+        # Python's recursion limit. A tensor is appended once all its parents are.
         order, visited = [], set()
-
-        def visit(tensor):
-            if tensor not in visited:
-                visited.add(tensor)
-                for parent in tensor._parents:
-                    visit(parent)
+        stack = [(self, False)]
+        while stack:
+            tensor, parents_done = stack.pop()
+            if parents_done:
                 order.append(tensor)
+            elif tensor not in visited:
+                visited.add(tensor)
+                stack.append((tensor, True))
+                stack.extend((parent, False) for parent in tensor._parents)
 
-        visit(self)
+        # Intermediate gradients belong to this pass only: clear what an earlier
+        # backward() left behind. Leaves (tensors with no parents) keep accumulating.
+        for tensor in order:
+            if tensor._parents:
+                tensor.grad = np.zeros_like(tensor.data)
 
         # Walk it backwards; each step adds its share of the gradient to its parents.
         self.grad = np.ones_like(self.data)
@@ -220,6 +228,8 @@ class Tensor:
         return self + (-other)
 
     def __truediv__(self, other):
+        # Convert first: other**-1 on an integer array would raise in NumPy.
+        other = other if isinstance(other, Tensor) else Tensor(other)
         return self * other**-1
 
     def __radd__(self, other):
