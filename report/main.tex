@@ -1,0 +1,186 @@
+\documentclass{article}
+
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2025
+
+
+% ready for submission
+\usepackage[final]{neurips_2025}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage{amsmath,amssymb}
+
+\usepackage[many]{tcolorbox}
+\usepackage{empheq}
+\usetikzlibrary{shadows}
+
+\tcbset{
+  highlight math style={
+    enhanced,
+    colframe=red!60!black,
+    colback=yellow!50,
+    arc=4pt,
+    boxrule=1pt,
+    drop fuzzy shadow
+  }
+}
+
+\usepackage{amsmath,amsthm}
+\usepackage{graphicx}
+\usepackage{mdframed}
+\usepackage{minitoc}
+\setcounter{parttocdepth}{3}
+
+\newtheorem{assumption}{Assumption}
+\newtheorem{proposition}{Proposition}
+\newtheorem{condition}{Condition}
+\newtheorem{remark}{Remark}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\newcommand{\idea}[1]{\textcolor{blue}{(Idea) #1}}
+
+  \newcommand{\xxcomment}[4]{\textcolor{#1}{[$^{\textsc{#2}}_{\textsc{#3}}$ #4]}}
+  \newcommand{\ElvisFix}[1]{\xxcomment{magenta}{E}{D}{#1}}
+ 
+  % \newcommand{\ElvisIssue}[1]{\xxcomment{magenta}{E}{D}{#1}}
+
+  \newcommand{\ElvisIssue}[1]{}
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+%     \usepackage[preprint]{neurips_2025}
+
+
+% to compile a camera-ready version, add the [final] option, e.g.:
+%     \usepackage[final]{neurips_2025}
+
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2025}
+
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+
+
+% Placeholder marker for sections still to be written. Remove before submitting.
+\newcommand{\owner}[2]{\textcolor{red}{\textbf{[#1]} #2}}
+
+\title{diffautodiff: A Reverse-Mode Autodiff Engine \\ in NumPy, Verified Against JAX}
+
+\author{%
+ Ali Salimi Sadr \quad Derin Akay \quad Charbel Hanna
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\owner{Everyone, last}{Four to six sentences: what we built (a NumPy reverse-mode autodiff library), how we verified it (finite differences and JAX on 38 cases, including repeated use, shared parameters and broadcasting), and what it achieves (gradients within float64 rounding of JAX; a two-layer MLP on MNIST matching JAX's training run, 97.1\% test accuracy for both).}
+\end{abstract}
+
+\section{Introduction}
+\owner{Everyone, last}{Motivation: every deep learning framework rests on reverse-mode AD, but its mechanics (graph recording, gradient accumulation, broadcasting) are usually hidden. Challenge: an AD engine can be subtly wrong and still train, so correctness has to be checked, not assumed.}
+
+\paragraph{Main Contributions.}
+\owner{Everyone, last}{Bullet points, roughly:}
+\begin{itemize}
+    \item \owner{Ali}{A NumPy-only reverse-mode autodiff library: elementwise ops, broadcasting, matmul, reductions, reshape/transpose, nonlinearities.}
+    \item A gradient-checking suite that compares every operation against central finite differences and against JAX, covering repeated tensor use, shared parameters and broadcasting, and an experiment measuring how close the gradients are.
+    \item \owner{Charbel}{A two-layer MLP trained on MNIST with our library and with JAX from identical weights and batches.}
+\end{itemize}
+
+\section{Literature Review}
+Automatic differentiation (AD) computes exact derivatives of a program by applying the chain rule to the elementary operations it executes. Reverse mode, first described by \citet{linnainmaa1976taylor}, propagates derivatives from the output back to the inputs, so the gradient of a scalar function costs a small constant multiple of evaluating the function, however many inputs it has. This makes it the method of choice for training neural networks, where one loss depends on millions of parameters. Backpropagation \citep{rumelhart1986learning} is reverse-mode AD applied to neural networks, a connection the survey of \citet{baydin2018automatic} makes explicit. \citet{griewank2008evaluating} give the standard treatment of the theory, including its cost and memory trade-offs.
+
+AD can be implemented by transforming source code or by overloading operators so that every operation is recorded as it runs \citep{margossian2019review}. Autograd \citep{maclaurin2015autograd} showed that the overloading approach could add reverse-mode AD to ordinary NumPy code, and JAX \citep{frostig2018compiling} builds on that design with tracing and compilation. Our library follows the same operator-overloading approach on top of NumPy \citep{harris2020array}, whose broadcasting rules the backward pass has to undo, and we use JAX as our reference implementation.
+
+The usual way to test an AD system is to compare it against finite differences, which only need function values. \citet{nocedal2006numerical} analyze the trade-off involved: a large step gives a poor approximation, while a small one amplifies rounding error, so the best step for central differences is near $\epsilon_{\mathrm{mach}}^{1/3}$. We use both finite differences and JAX as references, and measure this trade-off directly (Section~\ref{sec:accuracy}). Finally, we evaluate the library on MNIST \citep{lecun1998gradient}, the standard benchmark for small multilayer perceptrons, initialized as proposed by \citet{he2015delving}. Attention \citep{vaswani2017attention}, built entirely from operations our library already supports, is a natural extension.
+
+\section{Methodology}
+
+\subsection{The diffautodiff engine}
+\owner{Ali}{How a Tensor records its parents and a backward closure; topological sort and gradient accumulation with \texttt{+=}; how broadcasting is undone in the backward pass; the list of ops. A small diagram of the computation graph for one expression would help.}
+
+\subsection{Verifying gradients}\label{sec:verify}
+We check every gradient against two independent references. The first is central finite differences with step $h = 10^{-6}$, which needs nothing but forward evaluations of the function. The second is JAX in float64, an established AD system. Our library is not allowed to import JAX; only the tests use it.
+
+Checking $\nabla \sum_i f(x)_i$ would seed every operation with a gradient of ones, which hides a whole class of bugs. Instead we check the gradient of $s(x) = \sum_i f(x)_i\, w_i$, where $w$ is a fixed random vector, so every operation receives a non-trivial upstream gradient. To confirm the checkers work, we planted two bugs: a wrong derivative formula and a backward pass that ignores its upstream gradient. Both checkers catch both bugs, while an all-ones $w$ lets the second one through. Finite differences must agree to a relative tolerance of $10^{-5}$ and JAX to $10^{-9}$.
+
+The test cases are grouped by what can go wrong. \emph{Repeated use} covers a tensor feeding the same operation more than once ($x \cdot x$, $x / x$, diamond-shaped graphs), where gradients must be summed, not overwritten. \emph{Shared parameters} covers one weight used in several places: in two terms, at two depths of the graph, or as a bias shared by two layers. \emph{Broadcasting} covers seven shape combinations, including scalars and new leading axes. The remaining groups cover matrix multiplication, reductions, shape operations, and two combinations: log-softmax and a two-layer network. That gives 38 cases, each checked against both references. The full suite of 134 tests, which also includes regression tests and an end-to-end run of every experiment, runs automatically on every pull request.
+
+\subsection{MNIST training}
+\owner{Charbel}{Architecture (784--64--10, ReLU), He initialization, softmax cross-entropy written with our ops, SGD settings (9 epochs, batch 32, learning rate 0.05), and how the JAX run is kept identical: same initial weights, same split, same batch order.}
+
+\section{Experimental Results}
+
+\subsection{Gradient accuracy}\label{sec:accuracy}
+Table~\ref{tab:accuracy} shows, for each group of test cases, the largest error of our gradients relative to JAX and to finite differences, measured as $\max|g - g_{\mathrm{ref}}| / \max(1, \max|g_{\mathrm{ref}}|)$. Across all 38 cases our gradients are within $1.0 \times 10^{-15}$ of JAX's, about five times float64 machine epsilon. Reductions and shape operations match exactly, because their backward passes only copy, sum or move values. Against finite differences the error is larger, up to $5.7 \times 10^{-10}$, but that error belongs to the finite differences: they are equally far from JAX.
+
+\begin{table}[ht]
+\centering
+\caption{Largest gradient error per group of test cases.}
+\label{tab:accuracy}
+\begin{tabular}{lrcc}
+\toprule
+Group & Cases & vs JAX & vs finite differences \\
+\midrule
+Repeated use & 6 & $1.0 \times 10^{-15}$ & $5.7 \times 10^{-10}$ \\
+Shared parameters & 4 & $2.9 \times 10^{-16}$ & $5.5 \times 10^{-10}$ \\
+Broadcasting & 7 & $2.0 \times 10^{-16}$ & $4.7 \times 10^{-10}$ \\
+Matrix multiplication & 5 & $1.3 \times 10^{-16}$ & $3.7 \times 10^{-10}$ \\
+Reductions & 9 & 0 & $8.1 \times 10^{-11}$ \\
+Shape operations & 5 & 0 & $2.7 \times 10^{-10}$ \\
+Combined & 2 & $2.2 \times 10^{-16}$ & $2.9 \times 10^{-10}$ \\
+\midrule
+All & 38 & $1.0 \times 10^{-15}$ & $5.7 \times 10^{-10}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:sweep} explains the finite-difference error. As the step $h$ shrinks, the approximation error falls like $h^2$, but rounding error, divided by $h$, grows like $\epsilon_{\mathrm{mach}}/h$. The two balance at $h$ between $3 \times 10^{-6}$ and $10^{-5}$ for our nonlinear cases, close to the theoretical $\epsilon_{\mathrm{mach}}^{1/3} \approx 6 \times 10^{-6}$ \citep{nocedal2006numerical}, with errors of $2 \times 10^{-11}$ to $6 \times 10^{-11}$. This is why finite differences need a far looser tolerance than JAX.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fd_step_sweep.png}
+\caption{Error of central finite differences against JAX as the step $h$ varies, for four nonlinear test cases. Rounding error dominates to the left of the minimum, approximation error to the right.}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{Bugs found.} Writing the tests also exposed three bugs in the engine that a single gradient check cannot see. Calling \texttt{backward()} twice on the same graph double-counted, because intermediate tensors kept their gradient from the first pass. A chain of more than about 1,000 operations crashed, because the graph was sorted recursively and hit Python's recursion limit. Dividing by an integer array raised an error. Each was first recorded as an expected-failure test, then fixed, and is now a regression test. None affected training, which builds a new, shallow graph at every step and only divides by floats.
+
+\subsection{MNIST: diffautodiff vs JAX}
+\owner{Charbel}{Training and validation curves for both (the existing results plot), final numbers: 97.06\% validation and 97.10\% test accuracy for both, final weights $3.6 \times 10^{-15}$ apart after 9 epochs. Possibly a note on speed: JAX with \texttt{jit} is much faster, which is expected and not what we compare.}
+
+\subsection{Reproducibility}
+All experiments run on a laptop CPU, from seconds for the gradient checks to about 15 seconds for MNIST, and all randomness is seeded, so a rerun reproduces our numbers. The code's README lists every command with its expected output, the package versions we used (Python 3.11.9, NumPy 2.4.6, JAX 0.10.2), and what may differ on another machine: errors near float64 rounding can change in the last digit, because the linear-algebra library may sum in a different order.
+
+\section{Concluding Remarks}
+\owner{Everyone, last}{One or two paragraphs summarizing what was built and shown.}
+
+\paragraph{Limitations and Future Work.}
+\owner{Everyone, last}{CPU only, no compilation, so much slower than JAX; first-order gradients only; a single small model tested end to end. Extensions: an attention block, which needs no new operations; higher-order gradients.}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+
+\section{Author Contributions}
+\owner{Everyone, check}{Draft:} Ali Salimi Sadr designed and implemented the diffautodiff library. Derin Akay built the gradient-checking suite and the correctness tests, ran the gradient accuracy experiment, found and fixed the three engine bugs, and wrote the reproducibility instructions. Charbel Hanna implemented the MNIST training pipeline and its comparison with JAX, and added the ReLU operation.
+
+\input{checklist}
+
+\end{document}
