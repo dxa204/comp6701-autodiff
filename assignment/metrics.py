@@ -28,11 +28,17 @@ def scores(y_true, y_pred):
 def pr_auc(y_true, y_score):
     if y_true.sum() == 0:
         return 0.0
-    order = np.argsort(-y_score)  # sort by score, descending
+    order = np.argsort(-y_score, kind="stable")  # sort by score, highest first
     y_sorted = y_true[order]
+    s_sorted = y_score[order]
     hits = np.cumsum(y_sorted)
     picked = np.arange(1, len(y_sorted) + 1)
-    precision = hits / picked
-    return float(
-        precision[y_sorted == 1].mean()
-    )  # average precision at the points where we picked an 8
+
+    # only stop at the end of each group of equal scores
+    group_end = np.append(s_sorted[1:] != s_sorted[:-1], True)
+    precision = hits[group_end] / picked[group_end]
+    recall = hits[group_end] / y_true.sum()
+
+    # weight each stop by how many new 8s it picked up
+    recall_gain = np.diff(recall, prepend=0)
+    return float(np.sum(recall_gain * precision))
