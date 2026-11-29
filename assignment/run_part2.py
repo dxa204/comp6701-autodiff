@@ -69,7 +69,7 @@ def fit_and_score(x, y, tr, va, seed, **kwargs):
     return evaluate(params, x[tr], y[tr]), evaluate(params, x[va], y[va])
 
 
-def summarise(runs):
+def summarize(runs):
     """Mean and std over folds for every metric, for train and validation."""
     return {part: {k: (np.mean([r[p][k] for r in runs]), np.std([r[p][k] for r in runs]))
                    for k in runs[0][p]}
@@ -83,7 +83,7 @@ def learning_curves(data):
         for n in SIZES:
             epochs = max(9, int(np.ceil(MIN_STEPS * 32 / n)))
             runs = [fit_and_score(x, y, tr, va, seed=i, epochs=epochs) for i, tr, va in splits(y, n)]
-            results[ratio].append(summarise(runs))
+            results[ratio].append(summarize(runs))
             print(f"  learning curve {ratio:.0%} n={n}: val PR-AUC {results[ratio][-1]['val']['pr_auc'][0]:.3f}")
     return results
 
@@ -109,7 +109,7 @@ def sweep(x, y, name, values, make_kwargs):
     for v in values:
         runs = [fit_and_score(x, y, tr, va, seed=i, epochs=EPOCHS, **make_kwargs(v))
                 for i, tr, va in splits(y, SMALL_N)]
-        results.append(summarise(runs))
+        results.append(summarize(runs))
         print(f"  {name}={v}: val PR-AUC {results[-1]['val']['pr_auc'][0]:.3f}, "
               f"val recall {results[-1]['val']['recall'][0]:.3f}")
     return results
@@ -170,7 +170,7 @@ def plot(curves, length, widths, l2s, out):
          label="validation recall (threshold 0.5)")
     ax.set_xticks(xs, ["0"] + [f"{v:g}" for v in L2S[1:]], fontsize=8)
     ax.set(xlabel="L2 weight decay", ylim=(0, 1.02),
-           title=f"4. Regularisation ({SMALL_N} images, {EPOCHS} epochs)")
+           title=f"4. Regularization ({SMALL_N} images, {EPOCHS} epochs)")
     twin = ax.twinx()
     twin.plot(xs, [s["val"]["loss"][0] for s in l2s], color="C2", ls="--", marker="o", ms=3,
               label="validation loss")

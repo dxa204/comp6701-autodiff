@@ -1,7 +1,7 @@
 """8-vs-rest classifiers trained with diffautodiff, with adjustable size.
 
 hidden=() is logistic regression (no hidden layer); hidden=(64,) is the
-project's MLP shape with 2 outputs. Weights use He initialisation, as in the
+project's MLP shape with 2 outputs. Weights use He initialization, as in the
 project. Training is minibatch SGD on softmax cross-entropy, with optional L2
 weight decay on the weight matrices (not the biases).
 """

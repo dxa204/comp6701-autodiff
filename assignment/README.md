@@ -29,7 +29,7 @@ shaded bands are one standard deviation. Experiments 2-4 use 2000 training
 images at 5% 8s, i.e. only 100 eights, which is where over-fitting shows.
 
 **1. Learning curves.** With 250 images the network scores a perfect 1.000 PR-AUC
-on its training data but 0.493 on validation: it memorises instead of learning.
+on its training data but 0.493 on validation: it memorizes instead of learning.
 The gap closes as data grows (0.965 on validation with 32000 images). At 1% 8s
 the same number of images holds five times fewer 8s, and the curve is far
 lower: 0.035 with 250 images (two 8s) and still only 0.831 with
