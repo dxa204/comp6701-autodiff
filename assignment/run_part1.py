@@ -46,9 +46,8 @@ def predict_mlp(model, X):
     return pred, score
 
 
-def main():
-    X_train, y_train, _, _ = load_mnist()
-    X, y = make_eight_vs_rest(X_train, y_train, ratio=0.05)
+def run(X_train, y_train, ratio):
+    X, y = make_eight_vs_rest(X_train, y_train, ratio=ratio)
     folds = make_folds(y)
 
     baseline_results = []
@@ -73,9 +72,15 @@ def main():
         print(f"fold {i + 1}/{len(folds)} done")
 
     for label, results in [("always not 8", baseline_results), ("MLP", mlp_results)]:
-        print(label)
+        print(f"{label} (ratio {ratio})")
         for name in results[0]:
             print(f"  {name}: {np.mean([r[name] for r in results]):.4f}")
+
+
+def main():
+    X_train, y_train, _, _ = load_mnist()
+    for ratio in [0.05, 0.01]:
+        run(X_train, y_train, ratio)
 
 
 if __name__ == "__main__":
