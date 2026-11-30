@@ -52,12 +52,12 @@ Together, random search, early stopping and threshold selection form one \emph{t
     \item round 2: tune with folds 1, 4, 5 for training and fold 3 for validation, then score on fold 2
     \item rounds 3 to 5 continue in the same way, ending with fold 1 as validation and fold 5 as the held-out fold
 \end{itemize}
-The outer fold plays the role of new data: it decides nothing. The inner step uses a single validation fold rather than a second full cross-validation, because each round already trains 24 networks on about 33,000 images. A tuned model is therefore trained on three folds, while Part 1's MLP, which needs no validation data, trains on all four. We train that MLP again on the same folds (64 hidden units, 9 epochs, learning rate 0.05, threshold 0.5) and use it as the reference. At 1\% it scores 0.876 PR-AUC rather than Section 2's 0.871, only because its random starting weights and the order of its training data differ. This handicap counts against the tuned models, and they still need to beat the reference to justify the extra work.
+The outer fold plays the role of new data: it decides nothing. The inner step uses a single validation fold rather than a second full cross-validation, because each round already trains 24 networks on about 33,000 images. A tuned model is therefore trained on three folds, while Section 2's MLP, which needs no validation data, trains on all four. We train that MLP again on the same folds (64 hidden units, 9 epochs, learning rate 0.05, threshold 0.5) and use it as the reference. At 1\% it scores 0.876 PR-AUC rather than Section 2's 0.871, only because its random starting weights and the order of its training data differ. This handicap counts against the tuned models, and they still need to beat the reference to justify the extra work.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{part3_results.png}
-\caption{Tuning and model selection. (1, 2) Validation PR-AUC of each of the 24 settings, averaged over the 5 rounds, against the weight on the \textit{8s}; marker size shows the number of hidden units. (3) Scores on the held-out folds, mean over 5 rounds (error bars: one standard deviation), for Part 1's MLP and for the tuned model at the 0.5 and at the tuned threshold; solid bars 5\%, hatched bars 1\%. (4) Precision--recall curves on the MNIST test set; dots mark the 0.5 threshold and stars the tuned one.}
+\caption{Tuning and model selection. (1, 2) Validation PR-AUC of each of the 24 settings, averaged over the 5 rounds, against the weight on the \textit{8s}; marker size shows the number of hidden units. (3) Scores on the held-out folds, mean over 5 rounds (error bars: one standard deviation), for Section 2's MLP (``Part 1 MLP'' in the legends) and for the tuned model at the 0.5 and at the tuned threshold; solid bars 5\%, hatched bars 1\%. (4) Precision--recall curves on the MNIST test set; dots mark the 0.5 threshold and stars the tuned one.}
 \label{fig:part3}
 \end{figure}
 
@@ -70,10 +70,10 @@ Tuning improves the ranking at both levels of imbalance (Table~\ref{tab:nested})
 \hline
 Positive class & Model & PR-AUC & Precision & Recall & F1 \\
 \hline
-5\% & Part 1 MLP, threshold 0.5 & 0.972 & 0.942 & 0.911 & 0.926 \\
+5\% & Section 2 MLP, threshold 0.5 & 0.972 & 0.942 & 0.911 & 0.926 \\
 5\% & Tuned, threshold 0.5 & 0.979 & 0.906 & 0.951 & 0.927 \\
 5\% & Tuned, tuned threshold & 0.979 & 0.950 & 0.925 & 0.937 \\
-1\% & Part 1 MLP, threshold 0.5 & 0.876 & 0.905 & 0.718 & 0.798 \\
+1\% & Section 2 MLP, threshold 0.5 & 0.876 & 0.905 & 0.718 & 0.798 \\
 1\% & Tuned, threshold 0.5 & 0.901 & 0.839 & 0.830 & 0.833 \\
 1\% & Tuned, tuned threshold & 0.901 & 0.867 & 0.799 & 0.831 \\
 \hline
@@ -82,7 +82,7 @@ Positive class & Model & PR-AUC & Precision & Recall & F1 \\
 \label{tab:nested}
 \end{table}
 
-\textbf{Up-weighting the \textit{8s} is what matters most.} In all 10 rounds (5 per level), the procedure chose a weight of 10 or 30. At 1\% the mean validation PR-AUC rises steadily with the weight: 0.861 for the three unweighted settings, then 0.884, 0.894 and 0.898 for $w = 3$, 10 and 30 (panel 2). At 5\% the same pattern is much weaker (0.969 unweighted, about 0.975 weighted): the rarer the \textit{8s}, the more the weight matters. Random search has one weakness here: all three unweighted settings happen to use the smallest learning rate, so the comparison is not perfectly clean. The steady rise across the 21 weighted settings, and the fact that every round chose a weighted one, still point to the weight. Class weights and oversampling come out about even: each was chosen in 5 of the 10 rounds, and they score alike for the same weight. This matches Section 3. With so few \textit{8s}, the model is limited by the minority class, and giving those examples more weight lets it learn more from them.
+\textbf{Up-weighting the \textit{8s} is what matters most.} In all 10 rounds (5 per level), the procedure chose a weight of 10 or 30. At 1\% the mean validation PR-AUC rises steadily with the weight: 0.861 for the three unweighted settings, then 0.884, 0.894 and 0.898 for $w = 3$, 10 and 30 (Figure~\ref{fig:part3}, panel 2). At 5\% the same pattern is much weaker (0.969 unweighted, about 0.975 weighted): the rarer the \textit{8s}, the more the weight matters. Random search has one weakness here: all three unweighted settings happen to use the smallest learning rate, so the comparison is not perfectly clean. The steady rise across the 21 weighted settings, and the fact that every round chose a weighted one, still point to the weight. Class weights and oversampling come out about even: each was chosen in 5 of the 10 rounds, and they score alike for the same weight. This matches Section 3. With so few \textit{8s}, the model is limited by the minority class, and giving those examples more weight lets it learn more from them.
 
 \textbf{The chosen setting changes from round to round, and that is fine.} Panels 1 and 2 show many settings within about 0.01 PR-AUC of each other, so which one comes out on top depends on the validation fold: three different settings won the five rounds at 5\%, and four at 1\%. Their held-out scores barely move, though (standard deviation 0.002 at 5\%). This is why nested cross-validation scores the tuning procedure rather than any single setting. It is the procedure we will use for the final model.
 
@@ -91,7 +91,7 @@ Positive class & Model & PR-AUC & Precision & Recall & F1 \\
 \textbf{The threshold helps where there is enough data to set it.} At 5\% the tuned thresholds (0.67 to 0.86) sit above 0.5, undoing the effect of the weights: precision rises from 0.906 to 0.950 and $F_1$ from 0.927 to 0.937. At 1\% the threshold makes no difference on average ($F_1$ 0.833 against 0.831). A cutoff set from about 109 \textit{8s} does not carry over reliably to new data; one round picked 0.248, another 0.828. Under strong imbalance, even choosing a single number is hard.
 
 \subsection{Final model and test score}
-To build the final model we run the same procedure once more, now on all five folds: we train on folds 2 to 5 and validate on fold 1. We then score the result once on the MNIST test set, built with the same function and seed as the training data. At 5\% the test set has 9,501 images, 475 of them \textit{8s}; at 1\% it has 9,117 images, only 91 of them \textit{8s}. To show how much these scores could vary with a different test set, we give 95\% bootstrap intervals for PR-AUC. We drew 2,000 resamples of the test set, sampling the \textit{8s} and the \textit{non-8s} separately so that their proportions stay fixed. Part 1's MLP, trained on all five folds, is scored alongside.
+To build the final model we run the same procedure once more, now on all five folds: we train on folds 2 to 5 and validate on fold 1. We then score the result once on the MNIST test set, built with the same function and seed as the training data. At 5\% the test set has 9,501 images, 475 of them \textit{8s}; at 1\% it has 9,117 images, only 91 of them \textit{8s}. To show how much these scores could vary with a different test set, we give 95\% bootstrap intervals for PR-AUC. We drew 2,000 resamples of the test set, sampling the \textit{8s} and the \textit{non-8s} separately so that their proportions stay fixed. Section 2's MLP, trained on all five folds, is scored alongside (Table~\ref{tab:test}).
 
 The procedure chose 128 hidden units, $\lambda = 0.001$, learning rate 0.05, class weight 3, 28 epochs and threshold 0.464 at 5\%. At 1\% it chose 64 hidden units, $\lambda = 0$, learning rate 0.1, class weight 30, 16 epochs and threshold 0.716.
 
@@ -101,17 +101,17 @@ The procedure chose 128 hidden units, $\lambda = 0.001$, learning rate 0.05, cla
 \hline
 Positive class & Model & PR-AUC (95\% interval) & Precision & Recall & F1 & Accuracy \\
 \hline
-5\% & Part 1 MLP & 0.983 (0.975--0.989) & 0.984 & 0.897 & 0.938 & 0.994 \\
+5\% & Section 2 MLP & 0.983 (0.975--0.989) & 0.984 & 0.897 & 0.938 & 0.994 \\
 5\% & Final model & 0.988 (0.982--0.993) & 0.971 & 0.912 & 0.940 & 0.994 \\
-1\% & Part 1 MLP & 0.880 (0.819--0.934) & 0.935 & 0.791 & 0.857 & 0.997 \\
+1\% & Section 2 MLP & 0.880 (0.819--0.934) & 0.935 & 0.791 & 0.857 & 0.997 \\
 1\% & Final model & 0.914 (0.865--0.956) & 0.892 & 0.813 & 0.851 & 0.997 \\
 \hline
 \end{tabular}
-\caption{The MNIST test set, used once. Part 1's MLP uses the 0.5 threshold, the final model its tuned threshold.}
+\caption{The MNIST test set, used once. Section 2's MLP uses the 0.5 threshold, the final model its tuned threshold.}
 \label{tab:test}
 \end{table}
 
-The test scores agree with the nested estimates: 0.988 against 0.979 at 5\%, and 0.914 against 0.901 at 1\%, both inside the bootstrap intervals. So nested cross-validation gave a fair preview of how the final model would do. The final model ranks \textit{8s} better than Part 1's MLP at both levels. At 1\% it gains 0.034 PR-AUC, but the two intervals overlap widely: with 91 \textit{8s}, a test set this small cannot confirm a difference of that size on its own. The five rounds of nested cross-validation, which together use all 546 \textit{8s}, are the stronger evidence. The test set also shows that the better ranking does not automatically give a better decision. At its tuned threshold, the final model finds two more \textit{8s} than the MLP (74 against 72) but raises more false alarms, so its $F_1$ ends level (0.851 against 0.857). On this test set, a single \textit{8} moves recall by 1.1 points. Accuracy is 0.994 or 0.997 for every model and separates none of them. We report these numbers as they are: changing the model after seeing the test set would turn the test set into one more validation set.
+The test scores agree with the nested estimates: 0.988 against 0.979 at 5\%, and 0.914 against 0.901 at 1\%, both inside the bootstrap intervals. So nested cross-validation gave a fair preview of how the final model would do. The final model ranks \textit{8s} better than Section 2's MLP at both levels. At 1\% it gains 0.034 PR-AUC, but the two intervals overlap widely: with 91 \textit{8s}, a test set this small cannot confirm a difference of that size on its own. The five rounds of nested cross-validation, which together use all 546 \textit{8s}, are the stronger evidence. The test set also shows that the better ranking does not automatically give a better decision. At its tuned threshold, the final model finds two more \textit{8s} than the MLP (74 against 72) but raises more false alarms, so its $F_1$ ends level (0.851 against 0.857). On this test set, a single \textit{8} moves recall by 1.1 points. Accuracy is 0.994 or 0.997 for every model and separates none of them. We report these numbers as they are: changing the model after seeing the test set would turn the test set into one more validation set.
 
 \section{Conclusion}
 We followed one problem, finding the \textit{8s} in an imbalanced MNIST sample, through evaluation, fitting and tuning, and the imbalance shaped every step. Accuracy rewarded a model that never predicts an \textit{8}, so we judged models by PR-AUC, recall and $F_1$, on stratified folds (Section 2). The learning curves showed that the model is limited by the number of \textit{8s} rather than the number of images. Too little data or too much training led to over-fitting, while too little capacity or too much regularization led to under-fitting, which under imbalance drifts toward always predicting the majority class (Section 3). Tuning then confirmed the same picture from the other side: the most useful setting was the one that gave the \textit{8s} more weight. The rarer the \textit{8s}, the noisier every validation score became, which made the selected model's score more optimistic and the decision threshold harder to set. Nested cross-validation kept that optimism out of our estimate, and the single test-set run matched it (Section 4). The same lesson runs through the whole report: with imbalanced data, it is the number of minority examples, not the number of images, that limits what we can learn, measure and choose.
