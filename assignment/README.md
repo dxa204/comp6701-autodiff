@@ -8,7 +8,7 @@ from the repo root, with the project's environment (see the main README).
 |---|---|---|---|
 | 1 | Evaluation setup: data, folds, metrics, baselines | `python -m assignment.run_part1` | ~1 min |
 | 2 | Under-fitting and over-fitting | `python -m assignment.run_part2` | ~3 min |
-| 3 | Hyperparameter tuning and model selection | to come | |
+| 3 | Hyperparameter tuning and model selection | `python -m assignment.run_part3` | ~9 min (12 processes) |
 
 | File | Contents |
 |---|---|
@@ -63,3 +63,36 @@ pushed too hard towards simplicity drifts towards predicting the majority class.
 epochs are the knobs worth tuning, with early stopping on validation loss.
 Recall at the default 0.5 threshold stays around 0.69 even where PR-AUC is
 0.83, so the decision threshold is worth tuning too.
+
+## Part 3: hyperparameter tuning and model selection
+
+![Part 3 results](part3_results.png)
+
+**The procedure.** Random search over 24 of 480 settings: hidden units, L2,
+learning rate, and a weight on the 8s (1, 3, 10 or 30), applied either in the
+loss (class weights) or by repeating the 8s (oversampling). Epochs come from
+early stopping on validation PR-AUC; after choosing a setting, the threshold is
+set to the cutoff with the best validation F1. Nested CV scores this whole
+procedure: each round tunes on three folds plus one validation fold and scores
+on the fifth fold, which tuning never saw. The final model is tuned on all five
+folds and scored once on the MNIST test set built with the same share of 8s.
+
+| Held-out PR-AUC | Part 1 MLP | Tuned (nested CV) | Final model on test (95% interval) |
+|---|---|---|---|
+| 5% 8s | 0.972 | 0.979 | 0.988 (0.982-0.993) |
+| 1% 8s | 0.876 | 0.901 | 0.914 (0.865-0.956) |
+
+**Findings.** Up-weighting the 8s matters most, and more as they get rarer: at
+1% mean validation PR-AUC rises from 0.861 unweighted to 0.898 at weight 30,
+and all 10 nested rounds chose weight 10 or 30. Class weights and oversampling
+come out even (5 rounds each). The winning setting changes between rounds
+while the held-out score does not, so nested CV scores the procedure, not one
+setting. Picking the best of 24 is optimistic, more so at 1% (0.916 validation
+vs 0.901 held-out), because about 109 8s per fold make validation scores noisy.
+The tuned threshold lifts F1 at 5% (0.927 to 0.937) but not at 1%, where it
+can't be set reliably. On the test set (91 8s at 1%) the gain in PR-AUC is
+within the noise, and F1 at the chosen threshold ties Part 1's MLP (0.851 vs
+0.857).
+
+`tests/test_part3.py` checks that class weight w gives exactly the loss and
+gradients of repeating each 8 w times, and that the threshold maximizes F1.
