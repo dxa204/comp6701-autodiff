@@ -33,7 +33,8 @@ on its training data but 0.493 on validation: it memorizes instead of learning.
 The gap closes as data grows (0.965 on validation with 32000 images). At 1% 8s
 the same number of images holds five times fewer 8s, and the curve is far
 lower: 0.035 with 250 images (two 8s) and still only 0.831 with
-32000. Accuracy stays at 0.99 or above the whole time, so it hides all of this.
+32000. Accuracy at 1% stays between 0.990 and 0.996 the whole time, so it hides
+all of this.
 With imbalance, what limits the model is the number of minority examples, not
 the number of images.
 
@@ -46,9 +47,9 @@ why the metric used for stopping and tuning has to be chosen deliberately.
 
 **3. Capacity.** Logistic regression reaches 0.655 on validation. One or two
 hidden units do worse than that (0.40 and 0.51): the layer is a bottleneck and
-the model under-fits, and on some folds it nearly stops predicting 8s at all
-(recall around 0.35, with wide spread). From 4 units up the network fits the
-training data perfectly, and validation PR-AUC rises to 0.844 at 128 units and
+the model under-fits; on one of the three folds each of them predicts no 8s at
+all (mean recall around 0.35). From 8 units up the network fits the training
+data perfectly, and validation PR-AUC rises to 0.844 at 128 units and
 then levels off. Extra width did not cause extra over-fitting here; training
 length and the amount of data mattered more.
 
