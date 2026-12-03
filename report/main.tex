@@ -163,7 +163,7 @@ Figure~\ref{fig:sweep} explains the finite-difference error. As the step $h$ shr
 \owner{Charbel}{Training and validation curves for both (the existing results plot), final numbers: 97.06\% validation and 97.10\% test accuracy for both, final weights $3.6 \times 10^{-15}$ apart after 9 epochs. Possibly a note on speed: JAX with \texttt{jit} is much faster, which is expected and not what we compare.}
 
 \subsection{Reproducibility}
-All experiments run on a laptop CPU, from seconds for the gradient checks to about 15 seconds for MNIST, and all randomness is seeded, so a rerun reproduces our numbers. The code's README lists every command with its expected output, the package versions we used (Python 3.11.9, NumPy 2.4.6, JAX 0.10.2), and what may differ on another machine: errors near float64 rounding can change in the last digit, because the linear-algebra library may sum in a different order.
+All experiments run on a laptop CPU, from seconds for the gradient checks to about 15 seconds for MNIST, and all randomness is seeded, so a rerun reproduces our numbers. The code is at \url{https://github.com/dxa204/comp6701-autodiff}, and its README lists every command with its expected output, the package versions we used (Python 3.11.9, NumPy 2.4.6, JAX 0.10.2), and what may differ on another machine: errors near float64 rounding can change in the last digit, because the linear-algebra library may sum in a different order.
 
 \section{Concluding Remarks}
 \owner{Everyone, last}{One or two paragraphs summarizing what was built and shown.}
