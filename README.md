@@ -16,7 +16,7 @@ source .venv/bin/activate
 # 2. Install dependencies (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (this also runs every experiment once, end to end)
+# 3. Run the tests (this also runs every experiment except MNIST once, end to end)
 pytest
 
 # 4. Run an experiment (see the list below)
@@ -80,7 +80,7 @@ from a laptop.
 | `python -m experiments.toy_regression.train` | ~2 s | `w = 3.0352`, `b = 2.0093`, final loss `0.090138` for all three methods |
 | `python -m experiments.softmax_classification.train` | ~2 s | Final loss `0.232077`, accuracy `0.907` for all three methods |
 | `python -m experiments.gradient_accuracy.run` | ~5 s | Over 38 cases, max error `1.0e-15` vs JAX and `5.7e-10` vs finite differences; best step `3e-6` to `1e-5` |
-| `python -m experiments.mnist.train` | ~15 s, plus the first download | Validation accuracy `97.06%` and test accuracy `97.10%` for both; final weights about `1e-15` apart |
+| `python -m experiments.mnist.train` | ~15 s, plus the first download | Validation accuracy `97.06%` and test accuracy `97.10%` for both; final weights `3.6e-15` apart |
 | `python -m experiments.mnist.plot` | ~1 s | Redraws the MNIST plots from the run above |
 
 Each command overwrites the plots next to its script, so `git status` shows

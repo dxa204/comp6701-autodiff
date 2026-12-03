@@ -50,7 +50,7 @@ The MNIST dataset is downloaded automatically on the first run.
 - Both implementations reach the same training loss and validation accuracy. 
 - The training and validation curves overlap across all nine epochs.
 - Validation accuracy increases from 91.98% to 97.06%.
-- After training, the largest difference between any weight of the two models is 3.2e-15, about float64 rounding.
+- After training, the largest difference between any weight of the two models is 3.6e-15, about float64 rounding.
 - The matching learning curves provide proof of consistent SGD training. 
 - JAX uses JIT compilation for training updates. 
 
