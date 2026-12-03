@@ -33,6 +33,11 @@ from experiments.mnist.data import load_mnist
 from experiments.utils import one_hot
 
 OUT = Path(__file__).parent / "part3_results.png"
+
+# The report prints this figure about 4 inches wide. Drawing it near that size,
+# with small fonts, keeps the text readable in print.
+PRINT_STYLE = {"font.size": 8, "axes.titlesize": 8.5, "legend.fontsize": 7, "legend.title_fontsize": 7}
+
 RATIOS = [0.05, 0.01]
 K = 5
 SPACE = {
@@ -168,10 +173,12 @@ def report(results):
         nested = [r for r in results if r["ratio"] == ratio and r["outer"] is not None]
         final = next(r for r in results if r["ratio"] == ratio and r["outer"] is None)
         print(f"\n===== {ratio:.0%} 8s =====")
-        print("Nested CV, per outer fold: chosen setting, inner PR-AUC -> held-out PR-AUC, threshold")
+        print("Nested CV, per outer fold: chosen setting, inner PR-AUC -> held-out PR-AUC, threshold "
+              "(Part 1 MLP's held-out PR-AUC)")
         for r in nested:
             print(f"  fold {r['outer'] + 1}: {describe(configs[r['best']])}, {r['epochs'][r['best']]} epochs; "
-                  f"{r['val_pr_auc'][r['best']]:.3f} -> {r['tuned']['pr_auc']:.3f}, t={r['threshold']:.3f}")
+                  f"{r['val_pr_auc'][r['best']]:.3f} -> {r['tuned']['pr_auc']:.3f}, t={r['threshold']:.3f} "
+                  f"(Part 1 MLP {r['default']['pr_auc']:.3f})")
         print(f"  {'mean over folds':<22}{'PR-AUC':>8}{'precision':>10}{'recall':>8}{'F1':>7}")
         for key, label in [("default", "Part 1 MLP, t=0.5"), ("tuned@0.5", "tuned, t=0.5"),
                            ("tuned", "tuned, tuned t")]:
@@ -197,9 +204,10 @@ def report(results):
                   f"recall {e['recall']:.3f}  F1 {e['f1']:.3f}  accuracy {e['accuracy']:.4f}")
 
 
+@plt.rc_context(PRINT_STYLE)
 def plot(results, out):
     configs = sample_configs()
-    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
+    fig, axes = plt.subplots(2, 2, figsize=(6, 5))
     styles = {"unweighted": ("C7", "o"), "weight": ("C0", "s"), "oversample": ("C3", "^")}
 
     for ax, ratio in zip(axes[0], RATIOS):
@@ -210,14 +218,18 @@ def plot(results, out):
             pick = [i for i, c in enumerate(configs)
                     if (c["pos_weight"] == 1) == (name == "unweighted") and (name == "unweighted" or c["balance"] == name)]
             ax.scatter(np.log10([configs[i]["pos_weight"] for i in pick]) + jitter[pick], val[pick],
-                       color=color, marker=marker, s=[configs[i]["hidden"] / 2 + 12 for i in pick],
+                       color=color, marker=marker, s=[configs[i]["hidden"] / 4 + 6 for i in pick],
                        alpha=0.8, label=name)
         ax.set_xticks(np.log10(SPACE["pos_weight"]), [str(w) for w in SPACE["pos_weight"]])
         ax.set(xlabel="weight on the 8s", ylabel="mean inner validation PR-AUC",
                title=f"{'12'[RATIOS.index(ratio)]}. Random search, {ratio:.0%} 8s ({N_CONFIGS} settings)")
-        legend = ax.legend(fontsize=8, loc="upper left", title="marker size = hidden units", title_fontsize=8)
+        # Leave room above the points for the legend.
+        lo, hi = val.min(), val.max()
+        ax.set_ylim(lo - 0.08 * (hi - lo), hi + 0.45 * (hi - lo))
+        legend = ax.legend(loc="upper center", ncol=3, title="marker size = hidden units", fontsize=6.5,
+                           columnspacing=0.6, handletextpad=0.1)
         for handle in legend.legend_handles:
-            handle.set_sizes([30])
+            handle.set_sizes([15])
 
     ax = axes[1, 0]
     keys = [("default", "Part 1 MLP, t = 0.5"), ("tuned@0.5", "tuned, t = 0.5"), ("tuned", "tuned, tuned t")]
@@ -230,9 +242,9 @@ def plot(results, out):
             pos = np.arange(len(metrics)) - 0.4 + (g * len(keys) + j + 0.5) * width
             ax.bar(pos, vals.mean(0), width, yerr=vals.std(0), color=f"C{j}", alpha=1 if g == 0 else 0.5,
                    hatch=None if g == 0 else "//", label=f"{label}, {ratio:.0%}", capsize=2, error_kw={"lw": 0.8})
-    ax.set_xticks(np.arange(len(metrics)), ["PR-AUC", "precision", "recall", "F1"])
+    ax.set_xticks(np.arange(len(metrics)), ["PR-AUC", "precision", "recall", "F1"], fontsize=7)
     ax.set(ylim=(0.6, 1.0), ylabel="held-out score (mean over 5 outer folds)", title="3. Nested CV: what tuning buys")
-    ax.legend(fontsize=7, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.07))
+    ax.legend(fontsize=6, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.1), columnspacing=0.8)
 
     ax = axes[1, 1]
     for ratio, ls in zip(RATIOS, ["-", "--"]):
@@ -246,11 +258,11 @@ def plot(results, out):
             ax.plot(e["recall"], e["precision"], color=color, marker="o" if key == "default" else "*",
                     ms=7 if key == "default" else 11, mec="k", mew=0.6)
     ax.set(xlabel="recall", ylabel="precision", xlim=(0, 1.01), ylim=(0, 1.02),
-           title="4. MNIST test set (dot: t = 0.5, star: tuned t)")
-    ax.legend(fontsize=8, loc="lower left")
+           title="4. Test set (dot: t = 0.5, star: tuned t)")
+    ax.legend(fontsize=7, loc="lower left")
 
     fig.tight_layout()
-    fig.savefig(out, dpi=130)
+    fig.savefig(out, dpi=200)
     plt.close(fig)
 
 
