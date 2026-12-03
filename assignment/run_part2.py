@@ -28,6 +28,11 @@ from assignment.models import log_loss, predict_scores, train
 from experiments.mnist.data import load_mnist
 
 OUT = Path(__file__).parent / "part2_results.png"
+
+# The report prints this figure about 4 inches wide. Drawing it near that size,
+# with small fonts, keeps the text readable in print.
+PRINT_STYLE = {"font.size": 8, "axes.titlesize": 8.5, "legend.fontsize": 7, "legend.title_fontsize": 7}
+
 FOLDS_USED = 3
 RATIOS = [0.05, 0.01]
 SIZES = [250, 500, 1000, 2000, 4000, 8000, 16000, 32000]
@@ -122,8 +127,9 @@ def band(ax, xs, stats, key, part, **style):
     ax.fill_between(xs, mean - std, mean + std, color=line.get_color(), alpha=0.15, lw=0)
 
 
+@plt.rc_context(PRINT_STYLE)
 def plot(curves, length, widths, l2s, out):
-    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
+    fig, axes = plt.subplots(2, 2, figsize=(6, 4.6))
 
     ax = axes[0, 0]
     for ratio, style in zip(RATIOS, ["-", "--"]):
@@ -132,43 +138,41 @@ def plot(curves, length, widths, l2s, out):
         band(ax, SIZES, curves[ratio], "pr_auc", "val", color="C1", ls=style, marker="o", ms=3,
              label=f"validation, {ratio:.0%} 8s")
     ax.set(xscale="log", xlabel="training images", ylabel="PR-AUC", ylim=(0, 1.02),
-           title="1. Learning curves: more data closes the gap")
-    ax.legend(fontsize=8, loc="lower right")
+           title="1. Learning curves")
+    ax.legend(fontsize=7, loc="lower right")
 
     ax = axes[0, 1]
     epochs = np.arange(1, LONG_EPOCHS + 1)
     best = int(np.argmin(length["val"]["loss"]))
     ax.plot(epochs, length["train"]["loss"], color="C0", label="train loss")
     ax.plot(epochs, length["val"]["loss"], color="C1", label="validation loss")
-    ax.axvline(best + 1, color="grey", lw=0.8, ls=":")
-    ax.annotate(f"lowest validation loss\n(epoch {best + 1})", (best + 1, length["val"]["loss"][best]),
-                (best + 20, length["val"]["loss"][best] * 0.15), fontsize=8,
-                arrowprops={"arrowstyle": "->", "lw": 0.8})
-    ax.set(yscale="log", xlabel="epoch", ylabel="cross-entropy",
-           title=f"2. Training length ({SMALL_N} images): loss over-fits")
+    ax.axvline(best + 1, color="grey", lw=0.8, ls=":", label=f"lowest validation loss (epoch {best + 1})")
+    # Both y ranges leave room below the lines for the legend.
+    ax.set(yscale="log", ylim=(3e-6, 1), xlabel="epoch", ylabel="cross-entropy",
+           title=f"2. Training length ({SMALL_N} images)")
     twin = ax.twinx()
     twin.plot(epochs, length["val"]["pr_auc"], color="C2", ls="--", label="validation PR-AUC")
-    twin.set(ylabel="validation PR-AUC", ylim=(0.5, 1))
-    lines = ax.get_lines()[:2] + twin.get_lines()
-    ax.legend(lines, [l.get_label() for l in lines], fontsize=8, loc="center right")
+    twin.set(ylabel="validation PR-AUC", ylim=(0.3, 1))
+    lines = ax.get_lines()[:3] + twin.get_lines()
+    ax.legend(lines, [l.get_label() for l in lines], fontsize=7, loc="lower right")
 
     ax = axes[1, 0]
     xs = np.arange(len(WIDTHS))
     band(ax, xs, widths, "pr_auc", "train", color="C0", marker="o", ms=3, label="train PR-AUC")
     band(ax, xs, widths, "pr_auc", "val", color="C1", marker="o", ms=3, label="validation PR-AUC")
     band(ax, xs, widths, "recall", "val", color="C3", ls=":", marker="o", ms=3,
-         label="validation recall (threshold 0.5)")
-    ax.set_xticks(xs, ["logistic\nregression"] + [str(w) for w in WIDTHS[1:]], fontsize=8)
+         label="validation recall (t = 0.5)")
+    ax.set_xticks(xs, ["logistic\nregression"] + [str(w) for w in WIDTHS[1:]], fontsize=7)
     ax.set(xlabel="hidden units", ylim=(0, 1.02), title=f"3. Capacity ({SMALL_N} images, {EPOCHS} epochs)")
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=7, loc="lower right")
 
     ax = axes[1, 1]
     xs = np.arange(len(L2S))
     band(ax, xs, l2s, "pr_auc", "train", color="C0", marker="o", ms=3, label="train PR-AUC")
     band(ax, xs, l2s, "pr_auc", "val", color="C1", marker="o", ms=3, label="validation PR-AUC")
     band(ax, xs, l2s, "recall", "val", color="C3", ls=":", marker="o", ms=3,
-         label="validation recall (threshold 0.5)")
-    ax.set_xticks(xs, ["0"] + [f"{v:g}" for v in L2S[1:]], fontsize=8)
+         label="validation recall (t = 0.5)")
+    ax.set_xticks(xs, ["0"] + [f"{v:g}" if v >= 0.01 else f"{v:.0e}".replace("e-0", "e-") for v in L2S[1:]], fontsize=7)
     ax.set(xlabel="L2 weight decay", ylim=(0, 1.02),
            title=f"4. Regularization ({SMALL_N} images, {EPOCHS} epochs)")
     twin = ax.twinx()
@@ -176,10 +180,10 @@ def plot(curves, length, widths, l2s, out):
               label="validation loss")
     twin.set(ylabel="validation cross-entropy", ylim=(0, 0.16))
     lines = ax.get_lines() + twin.get_lines()
-    ax.legend(lines, [l.get_label() for l in lines], fontsize=8, loc="lower left")
+    ax.legend(lines, [l.get_label() for l in lines], fontsize=7, loc="lower left")
 
     fig.tight_layout()
-    fig.savefig(out, dpi=130)
+    fig.savefig(out, dpi=200)
     plt.close(fig)
 
 
