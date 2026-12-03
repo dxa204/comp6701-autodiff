@@ -24,15 +24,15 @@ def fd_step_sweep(out):
     cases = {p.id: p for params in gradient_accuracy.GROUPS.values() for p in params}
     eps = gradient_accuracy.SWEEP_EPS
     fig, ax = plt.subplots(figsize=(4.6, 2.3))
-    for name in gradient_accuracy.SWEEP_CASES:
-        ax.plot(eps, gradient_accuracy.sweep(cases[name]), "o-", ms=2.5, lw=1.2, label=SHORT_NAMES[name])
+    for name, marker in zip(gradient_accuracy.SWEEP_CASES, "os^D"):
+        ax.plot(eps, gradient_accuracy.sweep(cases[name]), marker=marker, ms=3, lw=1.2, label=SHORT_NAMES[name])
     ax.plot(eps, eps**2, "k--", lw=0.8, label=r"$h^2$")
     ax.plot(eps, gradient_accuracy.FLOAT64_EPS / eps, "k:", lw=0.8, label=r"$\epsilon_{\mathrm{mach}}/h$")
     ax.axvline(gradient_accuracy.CHECKER_EPS, color="grey", lw=0.8)
-    ax.text(gradient_accuracy.CHECKER_EPS * 1.3, 0.1, "our checker", fontsize=6.5, color="grey", ha="left")
+    ax.text(gradient_accuracy.CHECKER_EPS * 1.3, 0.1, "our checker", fontsize=8, color="grey", ha="left")
     ax.set(xscale="log", yscale="log", ylim=(1e-13, 1), xlabel="finite-difference step $h$",
            ylabel="error vs JAX")
-    ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
+    ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
     fig.tight_layout()
     fig.savefig(out, dpi=200)
     plt.close(fig)
